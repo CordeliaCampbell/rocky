@@ -54,7 +54,7 @@ document.addEventListener('mouseleave', () => {
 // ---------- pet state from main process (walk / idle / drag / fall) ----------
 let moveMode = 'idle';
 api.on('pet-state', ({ mode, dir }) => {
-  pet.classList.remove('walk', 'idle', 'drag', 'fall');
+  pet.classList.remove('walk', 'idle', 'grab', 'drag', 'fall');
   pet.classList.add(mode);
   moveMode = mode;
   flip.classList.toggle('left', dir < 0);

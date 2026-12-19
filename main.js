@@ -39,7 +39,7 @@ let busy = null;
 
 // pet movement state
 let dir = 1;                 // 1 = right, -1 = left
-let mode = 'idle';           // 'walk' | 'idle' | 'drag' | 'fall'
+let mode = 'idle';           // 'walk' | 'idle' | 'grab' | 'drag' | 'fall'
 let holdReasons = new Set(); // renderer asks pet to stay still (chat open, thinking, hover…)
 let sitStill = false;        // user turned walking off
 let modeUntil = 0;
@@ -89,11 +89,14 @@ function tick() {
   const a = area();
   const now = Date.now();
 
-  if (mode === 'drag' && drag) {
+  if ((mode === 'drag' || mode === 'grab') && drag) {
     const c = screen.getCursorScreenPoint();
-    pos.x = drag.winX + (c.x - drag.mouseX);
-    pos.y = drag.winY + (c.y - drag.mouseY);
     if (Math.abs(c.x - drag.mouseX) + Math.abs(c.y - drag.mouseY) > 4) drag.moved = true;
+    if (drag.moved) {
+      if (mode === 'grab') setMode('drag'); // only now does the travel ball appear
+      pos.x = drag.winX + (c.x - drag.mouseX);
+      pos.y = drag.winY + (c.y - drag.mouseY);
+    }
   } else if (mode === 'fall') {
     vy = Math.min(vy + 1.2, 28);
     pos.y += vy;
@@ -228,7 +231,7 @@ ipcMain.on('hold', (_e, reason, on) => { if (on) holdReasons.add(reason); else h
 ipcMain.on('drag-start', () => {
   const c = screen.getCursorScreenPoint();
   drag = { mouseX: c.x, mouseY: c.y, winX: pos.x, winY: pos.y, moved: false };
-  setMode('drag');
+  setMode('grab'); // held still; becomes 'drag' once the mouse actually moves
 });
 ipcMain.handle('drag-end', () => {
   const moved = drag ? drag.moved : false;
@@ -238,7 +241,7 @@ ipcMain.handle('drag-end', () => {
   modeUntil = Date.now() + 1500;
   return moved; // false means it was a click
 });
-ipcMain.on('hop', () => { if (mode !== 'drag') { pos.y -= 1; vy = -12; setMode('fall'); } });
+ipcMain.on('hop', () => { if (mode !== 'drag' && mode !== 'grab') { pos.y -= 1; vy = -12; setMode('fall'); } });
 ipcMain.on('menu', () => showMenu());
 ipcMain.on('quit', () => app.quit());
 
