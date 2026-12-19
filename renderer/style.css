@@ -37,6 +37,8 @@ html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
 /* talking */
 #pet.talking .vent { fill: var(--accent); filter: drop-shadow(0 0 4px var(--accent)); animation: pulse .35s ease-in-out infinite alternate; }
 #pet.talking .l1, #pet.talking .l5 { animation: wiggle .5s ease-in-out infinite; }
+#pet.talking .crystals { filter: drop-shadow(0 0 2px #7dffb0); animation: pulse .5s ease-in-out infinite alternate; }
+#pet.excited .crystals { filter: drop-shadow(0 0 3px #7dffb0); }
 /* thinking */
 #pet.thinking .vent { fill: var(--accent2); animation: pulse 1s ease-in-out infinite alternate; }
 #pet.thinking .l3 { animation: wiggle 1s ease-in-out infinite; }
