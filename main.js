@@ -29,7 +29,11 @@ Rules that matter more than the voice:
 - If friend says something is working or they succeeded, celebrate with "amaze amaze amaze!".
 `.trim();
 
-const WIN_W = 290, WIN_H = 360;
+const WIN_W = 290;
+let WIN_H = 360;             // grows with Gravel's size so the chat bubble still fits above him
+const SIZES = { small: 0.7, normal: 1, big: 1.4, huge: 1.8 };
+let sizeName = 'normal';
+const heightFor = (scale) => Math.round(256 + 104 * scale);
 const WALK_SPEED = 1.4;      // pixels per tick
 const HOME_ROAM = 180;       // how far (px) Gravel wanders left of his home corner
 const TICK_MS = 33;
@@ -177,6 +181,9 @@ function showMenu() {
     { label: 'Talk to Gravel', click: () => send('open-chat') },
     { label: 'Words of great encouragement', click: () => send('encourage') },
     { label: 'New conversation', click: () => { sessionId = null; send('reset'); } },
+    { label: 'Size', submenu: Object.keys(SIZES).map((n) => ({
+        label: n[0].toUpperCase() + n.slice(1), type: 'radio', checked: n === sizeName,
+        click: () => send('set-size', n) })) },
     { type: 'separator' },
     { label: 'Sit still', type: 'checkbox', checked: sitStill, click: (i) => { sitStill = i.checked; } },
     { label: `Hide (${SHORTCUT_LABEL} to bring back)`, click: () => win.hide() },
@@ -288,6 +295,17 @@ ipcMain.handle('drag-end', () => {
 });
 ipcMain.on('hop', () => { if (mode === 'idle' || mode === 'walk') { pos.y -= 1; vy = -12; setMode('hop'); } });
 ipcMain.on('menu', () => showMenu());
+// Renderer reports Gravel's size (from the toggle or saved setting): resize the window, keep his feet on the ground.
+ipcMain.on('size-changed', (_e, name) => {
+  if (!SIZES[name] || !win) return;
+  sizeName = name;
+  const h = heightFor(SIZES[name]);
+  if (h === WIN_H) return;
+  WIN_H = h;
+  win.setSize(WIN_W, WIN_H);
+  if (mode !== 'drag' && mode !== 'grab') pos.y = groundY();
+  win.setPosition(Math.round(pos.x), Math.round(pos.y));
+});
 ipcMain.on('quit', () => app.quit());
 
 app.whenReady().then(() => {

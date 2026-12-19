@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('gravel', {
   dragEnd: () => ipcRenderer.invoke('drag-end'),
   hop: () => ipcRenderer.send('hop'),
   menu: () => ipcRenderer.send('menu'),
+  sizeChanged: (name) => ipcRenderer.send('size-changed', name),
   quit: () => ipcRenderer.send('quit'),
   on: (channel, fn) => ipcRenderer.on(channel, (_e, ...args) => fn(...args)),
 });

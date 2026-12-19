@@ -30,6 +30,8 @@ Gravel wanders along the bottom of your screen, idles and hums, and talks in com
    npm start
    ```
 
+Change Gravel's size (small, normal, big, huge) from the ⚙ panel's SIZE row or right-click → Size. Your choice is remembered.
+
 `Ctrl+Option+G` opens the chat from anywhere (press again to hide Gravel). Gravel has no Dock icon; quit from the right-click menu or the 🪨 menu-bar icon.
 
 ## Tweaking

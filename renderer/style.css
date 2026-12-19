@@ -15,8 +15,9 @@ html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
 /* ---------- pet ---------- */
 /* Gravel stands on the right side of his window so he can sit close to the screen corner
    while his chat bubble stays fully on screen. --pet-x is his center, in window pixels. */
-:root { --pet-x: 214px; }
-#pet { position: absolute; bottom: 4px; left: calc(var(--pet-x) - 60px); width: 120px; height: 104px; cursor: grab; }
+:root { --s: 1; /* Gravel's size: set from the size toggle */ --pet-x: calc(276px - 60px * var(--s)); }
+#pet { position: absolute; bottom: 4px; left: calc(var(--pet-x) - 60px); width: 120px; height: 104px; cursor: grab;
+  transform: scale(var(--s)); transform-origin: 50% 100%; transition: transform .35s cubic-bezier(.3,1.4,.5,1), left .35s; }
 #pet:active { cursor: grabbing; }
 #flip { width: 120px; height: 100px; transition: transform .15s; }
 #flip.left { transform: scaleX(-1); }
@@ -79,7 +80,7 @@ html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
 
 /* ---------- dark golden tunnel consoles ---------- */
 #bubble, #shout {
-  position: absolute; left: 6px; right: 6px; bottom: 124px; overflow: visible;
+  position: absolute; left: 6px; right: 6px; bottom: calc(20px + 104px * var(--s)); overflow: visible;
   background:
     radial-gradient(130% 95% at -5% 35%, rgba(255,186,105,.32), rgba(255,160,80,.08) 40%, transparent 62%),
     repeating-conic-gradient(from 0deg at 62% 48%, rgba(255,206,140,.075) 0deg 1.1deg, transparent 1.1deg 4.5deg),
@@ -161,7 +162,7 @@ button.icon.active { color: #ffd9a0; background: rgba(255,200,140,.14); box-shad
   border: .5px solid rgba(255,255,255,.22);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 1px rgba(255,255,255,.07), inset 0 0 8px rgba(255,220,170,.06), 0 4px 14px rgba(0,0,0,.4); transition: box-shadow .2s, color .2s; }
 #tune-tag:hover { color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 0 10px rgba(255,200,140,.3), 0 4px 14px rgba(0,0,0,.4); }
-#tune { position: relative; z-index: 4; flex: none; overflow: hidden; max-height: 70px; transition: max-height .25s ease, opacity .25s, margin .25s; margin-bottom: 7px; }
+#tune { position: relative; z-index: 4; flex: none; overflow: hidden; max-height: 100px; transition: max-height .25s ease, opacity .25s, margin .25s; margin-bottom: 7px; }
 #tune.collapsed { max-height: 0; opacity: 0; margin-bottom: 0; }
 .tune-row { display: flex; align-items: center; gap: 6px; padding: 2px 4px; }
 .tune-label { width: 36px; flex: none; font: 600 8px ui-monospace, Menlo, monospace; letter-spacing: 1.5px; color: rgba(255,214,160,.55); }
@@ -248,11 +249,11 @@ body[data-mood="thinking"] .wave i { animation: eq 1.2s ease-in-out infinite alt
 .shout-body { padding: 8px 11px; font-size: 13px; font-weight: 600; line-height: 1.35; color: #f6e2c4; text-shadow: 0 0 10px rgba(255,180,100,.35); }
 
 /* AMAZE */
-#amaze { position: absolute; left: 0; right: 0; bottom: 120px; display: flex; flex-direction: column; align-items: center; pointer-events: none; z-index: 10; transition: opacity .3s; }
+#amaze { position: absolute; left: 0; right: 0; bottom: calc(16px + 104px * var(--s)); display: flex; flex-direction: column; align-items: center; pointer-events: none; z-index: 10; transition: opacity .3s; }
 #amaze span { font-size: 34px; font-weight: 900; letter-spacing: 3px; color: var(--accent); -webkit-text-stroke: 2px var(--ink); text-shadow: 3px 3px 0 var(--ink); opacity: 0; transform: scale(.3) rotate(-10deg); line-height: 1.05; }
 #amaze.show span { animation: pop .5s cubic-bezier(.2,1.6,.4,1) forwards; }
 #amaze.show span:nth-child(2) { animation-delay: .25s; color: #5fd3c4; }
 #amaze.show span:nth-child(3) { animation-delay: .5s; font-size: 42px; }
 @keyframes pop { to { opacity: 1; transform: scale(1) rotate(0); } }
-.confetti { position: absolute; bottom: 60px; font-size: 20px; pointer-events: none; animation: burst ease-out forwards; z-index: 9; text-shadow: 1px 1px 0 var(--ink); }
+.confetti { position: absolute; bottom: calc(60px * var(--s)); font-size: 20px; pointer-events: none; animation: burst ease-out forwards; z-index: 9; text-shadow: 1px 1px 0 var(--ink); }
 @keyframes burst { 0% { transform: translate(0,0) rotate(0); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; } }

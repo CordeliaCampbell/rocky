@@ -253,7 +253,13 @@ function resetChat() {
 }
 
 // ---------- agent (model) & level (effort) toggles ----------
-const tuning = Object.assign({ model: 'auto', effort: 'auto' }, JSON.parse(localStorage.getItem('gravel-tuning') || '{}'));
+const tuning = Object.assign({ model: 'auto', effort: 'auto', size: 'normal' }, JSON.parse(localStorage.getItem('gravel-tuning') || '{}'));
+const SIZES = { small: 0.7, normal: 1, big: 1.4, huge: 1.8 };
+function applySize(name) {
+  if (!SIZES[name]) name = 'normal';
+  if (api.sizeChanged) api.sizeChanged(name);           // app resizes the window first…
+  document.documentElement.style.setProperty('--s', SIZES[name]); // …then Gravel grows into it
+}
 const tune = $('#tune'), tuneTag = $('#tune-tag');
 function renderTuning() {
   document.querySelectorAll('.seg').forEach((seg) => {
@@ -272,6 +278,7 @@ document.querySelectorAll('.seg').forEach((seg) => {
     const b = e.target.closest('button'); if (!b) return;
     tuning[seg.dataset.key] = b.dataset.v;
     localStorage.setItem('gravel-tuning', JSON.stringify(tuning));
+    if (seg.dataset.key === 'size') applySize(b.dataset.v);
     renderTuning();
     floatNotes(1);
   });
@@ -280,6 +287,13 @@ const toggleTune = () => { tune.classList.toggle('collapsed'); renderTuning(); s
 $('#btn-tune').onclick = toggleTune;
 tuneTag.onclick = toggleTune;
 renderTuning();
+applySize(tuning.size);
+api.on('set-size', (name) => { // from the right-click Size menu
+  tuning.size = name;
+  localStorage.setItem('gravel-tuning', JSON.stringify(tuning));
+  applySize(name);
+  renderTuning();
+});
 
 // ---------- AMAZE AMAZE AMAZE ----------
 function celebrate() {
@@ -293,7 +307,8 @@ function celebrate() {
     const c = document.createElement('span');
     c.className = 'confetti';
     c.textContent = bits[i % bits.length];
-    c.style.left = 200 + Math.random() * 30 + 'px';
+    const r = pet.getBoundingClientRect();
+    c.style.left = r.left + r.width / 2 - 15 + Math.random() * 30 + 'px';
     c.style.color = ['#ff9e3d', '#5fd3c4', '#ff6f5c', '#ffd27a'][i % 4];
     const ang = Math.random() * Math.PI; // spray upward
     const dist = 90 + Math.random() * 130;
