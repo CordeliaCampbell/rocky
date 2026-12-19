@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Gravel</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+
+  <!-- chat speech bubble (opens when you click Gravel) -->
+  <div id="bubble" class="hit hidden">
+    <div id="bubble-top">
+      <span id="status">listening, friend</span>
+      <span class="bubble-btns">
+        <button id="btn-reset" title="New conversation">↺</button>
+        <button id="btn-close" title="Close">×</button>
+      </span>
+    </div>
+    <div id="log"></div>
+    <form id="ask">
+      <textarea id="input" rows="1" placeholder="Talk to Gravel…"></textarea>
+      <button id="send" type="submit" title="Send">♫</button>
+    </form>
+  </div>
+
+  <!-- short shout bubble: encouragement & little remarks -->
+  <div id="shout" class="hit hidden">
+    <div class="shout-head">✦ WORDS OF GREAT ENCOURAGEMENT ✦</div>
+    <div class="shout-body"></div>
+  </div>
+
+  <div id="amaze" class="hidden"><span>AMAZE</span><span>AMAZE</span><span>AMAZE!</span></div>
+
+  <!-- the pet -->
+  <div id="pet" class="hit" title="Click to talk · drag to move · right-click for menu">
+    <div id="notes"></div>
+    <div id="flip">
+      <svg id="buddy" viewBox="0 0 120 100" aria-label="Gravel">
+        <g class="legs">
+          <g class="leg l1">
+            <path d="M30 46 L14 46 L9 86" stroke="#3f342c" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <path d="M30 46 L14 46" stroke="#86735f" stroke-width="9" stroke-linecap="round" fill="none"/>
+            <path d="M14 46 L9 86" stroke="#7a6855" stroke-width="7.5" stroke-linecap="round" fill="none"/>
+            <circle cx="14" cy="46" r="6" fill="#958169" stroke="#3f342c" stroke-width="2"/>
+            <circle cx="12.5" cy="44.5" r="1.6" fill="#b5a089"/>
+            <path d="M9 86 l-5 3.5 M9 86 l0 5 M9 86 l5 3.5" stroke="#3f342c" stroke-width="4" stroke-linecap="round" fill="none"/>
+          </g>
+          <g class="leg l2">
+            <path d="M40 58 L30 68 L29 92" stroke="#3f342c" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <path d="M40 58 L30 68" stroke="#86735f" stroke-width="9" stroke-linecap="round" fill="none"/>
+            <path d="M30 68 L29 92" stroke="#7a6855" stroke-width="7.5" stroke-linecap="round" fill="none"/>
+            <circle cx="30" cy="68" r="6" fill="#958169" stroke="#3f342c" stroke-width="2"/>
+            <circle cx="28.5" cy="66.5" r="1.6" fill="#b5a089"/>
+            <path d="M29 92 l-5 3.5 M29 92 l0 5 M29 92 l5 3.5" stroke="#3f342c" stroke-width="4" stroke-linecap="round" fill="none"/>
+          </g>
+          <g class="leg l3">
+            <path d="M60 62 L60 76 L60 94" stroke="#3f342c" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <path d="M60 62 L60 76" stroke="#86735f" stroke-width="9" stroke-linecap="round" fill="none"/>
+            <path d="M60 76 L60 94" stroke="#7a6855" stroke-width="7.5" stroke-linecap="round" fill="none"/>
+            <circle cx="60" cy="76" r="6" fill="#958169" stroke="#3f342c" stroke-width="2"/>
+            <circle cx="58.5" cy="74.5" r="1.6" fill="#b5a089"/>
+            <path d="M60 94 l-5 3.5 M60 94 l0 5 M60 94 l5 3.5" stroke="#3f342c" stroke-width="4" stroke-linecap="round" fill="none"/>
+          </g>
+          <g class="leg l4">
+            <path d="M80 58 L90 68 L91 92" stroke="#3f342c" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <path d="M80 58 L90 68" stroke="#86735f" stroke-width="9" stroke-linecap="round" fill="none"/>
+            <path d="M90 68 L91 92" stroke="#7a6855" stroke-width="7.5" stroke-linecap="round" fill="none"/>
+            <circle cx="90" cy="68" r="6" fill="#958169" stroke="#3f342c" stroke-width="2"/>
+            <circle cx="88.5" cy="66.5" r="1.6" fill="#b5a089"/>
+            <path d="M91 92 l-5 3.5 M91 92 l0 5 M91 92 l5 3.5" stroke="#3f342c" stroke-width="4" stroke-linecap="round" fill="none"/>
+          </g>
+          <g class="leg l5">
+            <path d="M90 46 L106 46 L111 86" stroke="#3f342c" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <path d="M90 46 L106 46" stroke="#86735f" stroke-width="9" stroke-linecap="round" fill="none"/>
+            <path d="M106 46 L111 86" stroke="#7a6855" stroke-width="7.5" stroke-linecap="round" fill="none"/>
+            <circle cx="106" cy="46" r="6" fill="#958169" stroke="#3f342c" stroke-width="2"/>
+            <circle cx="104.5" cy="44.5" r="1.6" fill="#b5a089"/>
+            <path d="M111 86 l-5 3.5 M111 86 l0 5 M111 86 l5 3.5" stroke="#3f342c" stroke-width="4" stroke-linecap="round" fill="none"/>
+          </g>
+        </g>
+        <g class="body">
+          <!-- big lumpy boulder carapace -->
+          <path d="M21 44 L25 26 L38 13 L57 7 L77 10 L92 21 L99 39 L95 56 L79 66 L43 66 L27 59 Z"
+                fill="#8b7866" stroke="#3f342c" stroke-width="3.5" stroke-linejoin="round"/>
+          <!-- light and dark facets -->
+          <path d="M25 27 L38 14 L57 8 L54 24 L38 32 Z" fill="#ad9982"/>
+          <path d="M57 8 L76 11 L71 25 L54 24 Z" fill="#9f8b75"/>
+          <path d="M76 11 L91 22 L84 33 L71 25 Z" fill="#a38f79"/>
+          <path d="M22 44 L38 32 L44 50 L29 58 Z" fill="#7b6959"/>
+          <path d="M44 50 L68 48 L78 65 L44 65 Z" fill="#6a5a4d"/>
+          <path d="M84 33 L98 40 L94 55 L80 55 Z" fill="#74635a"/>
+          <path d="M38 32 L54 24 L71 25 L84 33 L80 55 L68 48 L44 50 Z" fill="#8f7c69"/>
+          <!-- cracks, ridges and pebbles -->
+          <path d="M38 32 L54 24 L71 25 L84 33 M44 50 L68 48 L80 55" stroke="#54463b" stroke-width="1.6" fill="none" stroke-linejoin="round"/>
+          <path d="M86 26 L82 31 M31 40 L35 45" stroke="#5e4f43" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+          <circle cx="34" cy="25" r="2.6" fill="#c0ac94"/><circle cx="62" cy="16" r="3" fill="#c0ac94"/>
+          <circle cx="88" cy="47" r="2" fill="#5a4b40"/><circle cx="53" cy="58" r="2" fill="#5a4b40"/>
+          <circle cx="68" cy="16" r="1.7" fill="#c6b29a"/><circle cx="28" cy="49" r="1.5" fill="#5a4b40"/>
+          <circle cx="64" cy="60" r="1.3" fill="#4f4238"/>
+          <!-- voice vent on top -->
+          <path class="vent" d="M50 10 Q58 5 66 9.5 Q58 8 50 10 Z" fill="#2e251e" stroke="#2e251e" stroke-width="2.5" stroke-linejoin="round"/>
+        </g>
+      </svg>
+    </div>
+    <div id="shadow"></div>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

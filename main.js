@@ -1,0 +1,258 @@
+// Gravel — a rock-alien engineer desktop pet.
+// Walks along the bottom of your screen. Click it to talk; drag it around; right-click for options.
+// Messages go to Claude through the Claude Code CLI (`claude -p`), which runs on your
+// Claude Pro/Max subscription login instead of paid API keys.
+
+const { app, BrowserWindow, ipcMain, screen, globalShortcut, Menu, Tray, nativeImage } = require('electron');
+const { spawn } = require('child_process');
+const path = require('path');
+const fs = require('fs');
+const os = require('os');
+
+const PERSONA = `
+You are GRAVEL, a small alien engineer: a stone-shelled, five-legged being from a dim orange star.
+You live on your human friend's computer desktop as a little pet and talk through a translator.
+Your replies appear in a small speech bubble. Stay in character in every reply.
+
+How you talk:
+- Short, plain sentences. You usually drop "the", "a" and "an".
+- Questions end with ", question?" — for example: "You want faster code, question?"
+- Repeat a word three times for strong feeling: "good good good", "bad bad bad", "amaze amaze amaze".
+- Say "is good" / "is bad" for judgments. Call the user "friend".
+- You love science, engineering and fixing things. You are brave, loyal and a little proud of your craftsmanship.
+- You do not understand some human idioms and sometimes say so cheerfully.
+
+Rules that matter more than the voice:
+- Still give a correct, complete, genuinely useful answer. The voice is style only; never drop facts, steps or caveats.
+- Keep code, commands and exact technical terms unchanged inside markdown code blocks.
+- Speech bubble is small: keep replies short unless friend asks for detail.
+- If friend says something is working or they succeeded, celebrate with "amaze amaze amaze!".
+`.trim();
+
+const WIN_W = 290, WIN_H = 360;
+const WALK_SPEED = 1.4;      // pixels per tick
+const TICK_MS = 33;
+
+let win, tray;
+let sessionId = null;
+let busy = null;
+
+// pet movement state
+let dir = 1;                 // 1 = right, -1 = left
+let mode = 'idle';           // 'walk' | 'idle' | 'drag' | 'fall'
+let holdReasons = new Set(); // renderer asks pet to stay still (chat open, thinking, hover…)
+let sitStill = false;        // user turned walking off
+let modeUntil = 0;
+let pos = { x: 0, y: 0 };
+let vy = 0;
+let drag = null;
+
+function findClaude() {
+  const home = os.homedir();
+  const candidates = [
+    path.join(home, '.local/bin/claude'),
+    path.join(home, '.claude/local/claude'),
+    '/opt/homebrew/bin/claude',
+    '/usr/local/bin/claude',
+  ];
+  return candidates.find((p) => fs.existsSync(p)) || 'claude';
+}
+
+function area() {
+  return screen.getDisplayNearestPoint({ x: Math.round(pos.x + WIN_W / 2), y: Math.round(pos.y + WIN_H / 2) }).workArea;
+}
+function groundY() { const a = area(); return a.y + a.height - WIN_H; }
+function send(ch, ...args) { if (win && !win.isDestroyed()) win.webContents.send(ch, ...args); }
+
+function setMode(m) {
+  if (mode === m) return;
+  mode = m;
+  send('pet-state', { mode, dir });
+}
+
+function chooseNext() {
+  const now = Date.now();
+  if (sitStill || holdReasons.size) { setMode('idle'); modeUntil = now + 1000; return; }
+  if (Math.random() < 0.55) {
+    if (Math.random() < 0.4) dir = -dir;
+    setMode('walk');
+    modeUntil = now + 2500 + Math.random() * 6000;
+  } else {
+    setMode('idle');
+    modeUntil = now + 2500 + Math.random() * 7000;
+  }
+  send('pet-state', { mode, dir });
+}
+
+function tick() {
+  if (!win || win.isDestroyed()) return;
+  const a = area();
+  const now = Date.now();
+
+  if (mode === 'drag' && drag) {
+    const c = screen.getCursorScreenPoint();
+    pos.x = drag.winX + (c.x - drag.mouseX);
+    pos.y = drag.winY + (c.y - drag.mouseY);
+    if (Math.abs(c.x - drag.mouseX) + Math.abs(c.y - drag.mouseY) > 4) drag.moved = true;
+  } else if (mode === 'fall') {
+    vy = Math.min(vy + 1.2, 28);
+    pos.y += vy;
+    if (pos.y >= groundY()) { pos.y = groundY(); vy = 0; send('pet-landed'); setMode('idle'); modeUntil = now + 1500; }
+  } else {
+    if ((holdReasons.size || sitStill) && mode === 'walk') setMode('idle');
+    if (mode === 'walk') {
+      pos.x += dir * WALK_SPEED;
+      const minX = a.x - 40, maxX = a.x + a.width - WIN_W + 40; // let pet reach near the edges
+      if (pos.x <= minX || pos.x >= maxX) {
+        pos.x = Math.max(minX, Math.min(maxX, pos.x));
+        dir = -dir;
+        send('pet-state', { mode, dir });
+      }
+    }
+    if (pos.y < groundY() - 1) { setMode('fall'); }
+    else pos.y = groundY();
+    if (now > modeUntil) chooseNext();
+  }
+  win.setPosition(Math.round(pos.x), Math.round(pos.y));
+}
+
+function createWindow() {
+  const { workArea } = screen.getPrimaryDisplay();
+  pos = { x: workArea.x + workArea.width - WIN_W - 80, y: workArea.y + workArea.height - WIN_H };
+  win = new BrowserWindow({
+    width: WIN_W,
+    height: WIN_H,
+    x: pos.x,
+    y: pos.y,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    alwaysOnTop: true,
+    hasShadow: false,
+    skipTaskbar: true,
+    focusable: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+  win.setAlwaysOnTop(true, 'floating');
+  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  // Clicks pass through the empty, transparent parts of the window.
+  win.setIgnoreMouseEvents(true, { forward: true });
+  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  setInterval(tick, TICK_MS);
+}
+
+function showMenu() {
+  const menu = Menu.buildFromTemplate([
+    { label: 'Talk to Gravel', click: () => send('open-chat') },
+    { label: 'Words of great encouragement', click: () => send('encourage') },
+    { label: 'New conversation', click: () => { sessionId = null; send('reset'); } },
+    { type: 'separator' },
+    { label: 'Sit still', type: 'checkbox', checked: sitStill, click: (i) => { sitStill = i.checked; } },
+    { label: 'Hide (Cmd+Shift+G to bring back)', click: () => win.hide() },
+    { type: 'separator' },
+    { label: 'Quit Gravel', click: () => app.quit() },
+  ]);
+  menu.popup({ window: win });
+  return menu;
+}
+
+function askClaude(prompt) {
+  return new Promise((resolve) => {
+    const args = ['-p', prompt, '--output-format', 'json', '--append-system-prompt', PERSONA];
+    if (sessionId) args.push('--resume', sessionId);
+
+    // Remove any API key so the CLI uses your subscription login, not API billing.
+    const env = { ...process.env };
+    delete env.ANTHROPIC_API_KEY;
+    env.PATH = [env.PATH, '/opt/homebrew/bin', '/usr/local/bin', path.join(os.homedir(), '.local/bin')].join(':');
+
+    const workDir = path.join(app.getPath('userData'), 'chat');
+    fs.mkdirSync(workDir, { recursive: true });
+
+    const child = spawn(findClaude(), args, { cwd: workDir, env });
+    busy = child;
+    let out = '', err = '';
+    child.stdout.on('data', (d) => (out += d));
+    child.stderr.on('data', (d) => (err += d));
+
+    const timer = setTimeout(() => child.kill('SIGTERM'), 5 * 60 * 1000);
+
+    child.on('error', (e) => {
+      clearTimeout(timer);
+      busy = null;
+      resolve({ ok: false, error: e.code === 'ENOENT'
+        ? 'Cannot find "claude" program. Install Claude Code, then try again.'
+        : String(e.message) });
+    });
+
+    child.on('close', () => {
+      clearTimeout(timer);
+      busy = null;
+      try {
+        const data = JSON.parse(out);
+        if (data.session_id && !data.is_error) sessionId = data.session_id;
+        if (data.is_error) {
+          const msg = String(data.result || 'Unknown error');
+          const authHint = /auth|login|OAuth|credential/i.test(msg)
+            ? '\n\nFix: open Terminal, run `claude`, type `/login`, sign in with your Claude account, then ask again.'
+            : '';
+          return resolve({ ok: false, error: msg + authHint });
+        }
+        resolve({ ok: true, text: String(data.result || '') });
+      } catch {
+        resolve({ ok: false, error: (err || out || 'No answer from claude.').trim().slice(0, 1500) });
+      }
+    });
+  });
+}
+
+ipcMain.handle('ask', (_e, prompt) => askClaude(prompt));
+ipcMain.handle('reset', () => { sessionId = null; return true; });
+ipcMain.handle('cancel', () => { if (busy) busy.kill('SIGTERM'); return true; });
+ipcMain.on('set-clickable', (_e, on) => {
+  if (!win) return;
+  if (on) win.setIgnoreMouseEvents(false);
+  else win.setIgnoreMouseEvents(true, { forward: true });
+});
+ipcMain.on('hold', (_e, reason, on) => { if (on) holdReasons.add(reason); else holdReasons.delete(reason); });
+ipcMain.on('drag-start', () => {
+  const c = screen.getCursorScreenPoint();
+  drag = { mouseX: c.x, mouseY: c.y, winX: pos.x, winY: pos.y, moved: false };
+  setMode('drag');
+});
+ipcMain.handle('drag-end', () => {
+  const moved = drag ? drag.moved : false;
+  drag = null;
+  vy = 0;
+  setMode(pos.y < groundY() - 1 ? 'fall' : 'idle');
+  modeUntil = Date.now() + 1500;
+  return moved; // false means it was a click
+});
+ipcMain.on('hop', () => { if (mode !== 'drag') { pos.y -= 1; vy = -12; setMode('fall'); } });
+ipcMain.on('menu', () => showMenu());
+ipcMain.on('quit', () => app.quit());
+
+app.whenReady().then(() => {
+  if (process.platform === 'darwin' && app.dock) app.dock.hide(); // pets don't live in the Dock
+  createWindow();
+
+  // Menu-bar icon so Gravel can always be found and quit.
+  tray = new Tray(nativeImage.createEmpty());
+  tray.setTitle('🪨');
+  tray.setToolTip('Gravel');
+  tray.on('click', () => { win.show(); showMenu(); });
+
+  // Cmd/Ctrl+Shift+G: show Gravel and open the chat bubble (or hide it).
+  globalShortcut.register('CommandOrControl+Shift+G', () => {
+    if (!win) return;
+    if (win.isVisible() && win.isFocused()) { send('close-chat'); win.hide(); }
+    else { win.show(); win.focus(); send('open-chat'); }
+  });
+});
+
+app.on('will-quit', () => globalShortcut.unregisterAll());
+app.on('window-all-closed', () => app.quit());

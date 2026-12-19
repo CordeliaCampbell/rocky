@@ -1,0 +1,13 @@
+{
+  "name": "rock-buddy",
+  "version": "1.0.0",
+  "description": "Gravel - a rock-alien engineer desktop buddy that talks to Claude through your Claude subscription (Claude Code CLI).",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "postinstall": "node node_modules/electron/install.js"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0"
+  }
+}
