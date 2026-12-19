@@ -224,8 +224,13 @@ const tuning = Object.assign({ model: 'auto', effort: 'auto' }, JSON.parse(local
 const tune = $('#tune'), tuneTag = $('#tune-tag');
 function renderTuning() {
   document.querySelectorAll('.seg').forEach((seg) => {
-    seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === tuning[seg.dataset.key]));
+    seg.querySelectorAll('button').forEach((b) => {
+      const on = b.dataset.v === tuning[seg.dataset.key];
+      b.classList.toggle('on', on);
+      if (on) { const t = seg.querySelector('.thumb'); t.style.left = b.offsetLeft + 'px'; t.style.width = b.offsetWidth + 'px'; }
+    });
   });
+  $('#btn-tune').classList.toggle('active', !tune.classList.contains('collapsed'));
   const effortName = { medium: 'MED', xhigh: 'XHI' }[tuning.effort] || tuning.effort.toUpperCase();
   tuneTag.textContent = `${tuning.model.toUpperCase()} · ${effortName}`;
 }
@@ -238,7 +243,7 @@ document.querySelectorAll('.seg').forEach((seg) => {
     floatNotes(1);
   });
 });
-const toggleTune = () => { tune.classList.toggle('collapsed'); scrollDown(); };
+const toggleTune = () => { tune.classList.toggle('collapsed'); renderTuning(); scrollDown(); };
 $('#btn-tune').onclick = toggleTune;
 tuneTag.onclick = toggleTune;
 renderTuning();

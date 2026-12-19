@@ -17,18 +17,18 @@
       <span id="status">listening, friend</span>
       <button id="tune-tag" title="Agent & level">AUTO · AUTO</button>
       <span class="bubble-btns">
-        <button id="btn-tune" title="Agent & level">⚙</button>
-        <button id="btn-reset" title="New conversation">↺</button>
-        <button id="btn-close" title="Close">×</button>
+        <button id="btn-tune" class="icon" title="Agent & level"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5h7M12.5 4.5h1M2.5 11.5h1M6.5 11.5h7"/><circle cx="11" cy="4.5" r="1.6"/><circle cx="5" cy="11.5" r="1.6"/></svg></button>
+        <button id="btn-reset" class="icon" title="New conversation"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8a5 5 0 1 1-1.6-3.7"/><path d="M13 2.5v2.8h-2.8"/></svg></button>
+        <button id="btn-close" class="icon" title="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
       </span>
     </div>
     <div id="tune" class="collapsed">
       <div class="tune-row"><span class="tune-label">AGENT</span>
-        <div class="seg" data-key="model">
+        <div class="seg" data-key="model"><i class="thumb"></i>
           <button data-v="auto">auto</button><button data-v="fable">fable</button><button data-v="opus">opus</button><button data-v="sonnet">sonnet</button><button data-v="haiku">haiku</button>
         </div></div>
       <div class="tune-row"><span class="tune-label">LEVEL</span>
-        <div class="seg" data-key="effort">
+        <div class="seg" data-key="effort"><i class="thumb"></i>
           <button data-v="auto">auto</button><button data-v="low">low</button><button data-v="medium">med</button><button data-v="high">high</button><button data-v="xhigh">xhi</button><button data-v="max">max</button>
         </div></div>
     </div>
@@ -36,7 +36,7 @@
     <form id="ask">
       <span class="prompt">▸</span>
       <textarea id="input" rows="1" placeholder="speak to Gravel…"></textarea>
-      <button id="send" type="submit" title="Send">♫</button>
+      <button id="send" type="submit" title="Send"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3.5M4 7.5l4-4 4 4"/></svg></button>
     </form>
   </div>
 
