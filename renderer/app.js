@@ -114,6 +114,7 @@ function renderMarkdown(md) {
 function mood(m, text) {
   pet.classList.remove('talking', 'thinking', 'excited');
   if (m) pet.classList.add(m);
+  document.body.dataset.mood = m || '';
   status.textContent = text || 'listening, friend';
 }
 function floatNotes(n = 3) {
@@ -199,7 +200,7 @@ async function submit() {
   busy = true; sendBtn.disabled = true; api.hold('busy', true);
   if (!pet.classList.contains('excited')) mood('thinking', 'thinking hard…');
   const el = addThinking();
-  const res = await api.ask(text);
+  const res = await api.ask(text, tuning);
   busy = false; sendBtn.disabled = false; api.hold('busy', false);
   if (bubble.classList.contains('hidden')) openChat(); // reply arrived while bubble was closed
   if (res.ok) await speak(el, res.text || '…');
@@ -217,6 +218,30 @@ function resetChat() {
   log.innerHTML = '';
   speak(addThinking(), 'New conversation. Gravel memory is fresh fresh fresh. What we build, question?');
 }
+
+// ---------- agent (model) & level (effort) toggles ----------
+const tuning = Object.assign({ model: 'auto', effort: 'auto' }, JSON.parse(localStorage.getItem('gravel-tuning') || '{}'));
+const tune = $('#tune'), tuneTag = $('#tune-tag');
+function renderTuning() {
+  document.querySelectorAll('.seg').forEach((seg) => {
+    seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === tuning[seg.dataset.key]));
+  });
+  const effortName = { medium: 'MED', xhigh: 'XHI' }[tuning.effort] || tuning.effort.toUpperCase();
+  tuneTag.textContent = `${tuning.model.toUpperCase()} · ${effortName}`;
+}
+document.querySelectorAll('.seg').forEach((seg) => {
+  seg.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    tuning[seg.dataset.key] = b.dataset.v;
+    localStorage.setItem('gravel-tuning', JSON.stringify(tuning));
+    renderTuning();
+    floatNotes(1);
+  });
+});
+const toggleTune = () => { tune.classList.toggle('collapsed'); scrollDown(); };
+$('#btn-tune').onclick = toggleTune;
+tuneTag.onclick = toggleTune;
+renderTuning();
 
 // ---------- AMAZE AMAZE AMAZE ----------
 function celebrate() {

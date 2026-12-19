@@ -160,10 +160,16 @@ function showMenu() {
   return menu;
 }
 
-function askClaude(prompt) {
+const MODELS = ['fable', 'opus', 'sonnet', 'haiku'];
+const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+
+function askClaude(prompt, opts = {}) {
   return new Promise((resolve) => {
     const args = ['-p', prompt, '--output-format', 'json', '--append-system-prompt', PERSONA];
     if (sessionId) args.push('--resume', sessionId);
+    // Agent (model) and level (effort) chosen in Gravel's console; 'auto' leaves the CLI default.
+    if (MODELS.includes(opts.model)) args.push('--model', opts.model);
+    if (EFFORTS.includes(opts.effort)) args.push('--effort', opts.effort);
 
     // Remove any API key so the CLI uses your subscription login, not API billing.
     const env = { ...process.env };
@@ -173,7 +179,7 @@ function askClaude(prompt) {
     const workDir = path.join(app.getPath('userData'), 'chat');
     fs.mkdirSync(workDir, { recursive: true });
 
-    const child = spawn(findClaude(), args, { cwd: workDir, env });
+    const child = spawn(findClaude(), args, { cwd: workDir, env, stdio: ['ignore', 'pipe', 'pipe'] }); // no stdin, so the CLI doesn't wait 3s for it
     busy = child;
     let out = '', err = '';
     child.stdout.on('data', (d) => (out += d));
@@ -210,7 +216,7 @@ function askClaude(prompt) {
   });
 }
 
-ipcMain.handle('ask', (_e, prompt) => askClaude(prompt));
+ipcMain.handle('ask', (_e, prompt, opts) => askClaude(prompt, opts));
 ipcMain.handle('reset', () => { sessionId = null; return true; });
 ipcMain.handle('cancel', () => { if (busy) busy.kill('SIGTERM'); return true; });
 ipcMain.on('set-clickable', (_e, on) => {

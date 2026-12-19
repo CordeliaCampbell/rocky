@@ -2,33 +2,50 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
 <title>Gravel</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="stage">
 
-  <!-- chat speech bubble (opens when you click Gravel) -->
-  <div id="bubble" class="hit hidden">
+  <!-- chat console (opens when you click Gravel) -->
+  <div id="bubble" class="hit hidden panel">
+    <i class="ridge top"></i><i class="ridge bottom"></i><i class="prism p1"></i><i class="prism p2"></i><i class="prism p3"></i><i class="grain"></i>
     <div id="bubble-top">
+      <span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i></span>
       <span id="status">listening, friend</span>
+      <button id="tune-tag" title="Agent & level">AUTO · AUTO</button>
       <span class="bubble-btns">
+        <button id="btn-tune" title="Agent & level">⚙</button>
         <button id="btn-reset" title="New conversation">↺</button>
         <button id="btn-close" title="Close">×</button>
       </span>
     </div>
-    <div id="log"></div>
+    <div id="tune" class="collapsed">
+      <div class="tune-row"><span class="tune-label">AGENT</span>
+        <div class="seg" data-key="model">
+          <button data-v="auto">auto</button><button data-v="fable">fable</button><button data-v="opus">opus</button><button data-v="sonnet">sonnet</button><button data-v="haiku">haiku</button>
+        </div></div>
+      <div class="tune-row"><span class="tune-label">LEVEL</span>
+        <div class="seg" data-key="effort">
+          <button data-v="auto">auto</button><button data-v="low">low</button><button data-v="medium">med</button><button data-v="high">high</button><button data-v="xhigh">xhi</button><button data-v="max">max</button>
+        </div></div>
+    </div>
+    <div class="screen"><div id="log"></div></div>
     <form id="ask">
-      <textarea id="input" rows="1" placeholder="Talk to Gravel…"></textarea>
+      <span class="prompt">▸</span>
+      <textarea id="input" rows="1" placeholder="speak to Gravel…"></textarea>
       <button id="send" type="submit" title="Send">♫</button>
     </form>
   </div>
 
-  <!-- short shout bubble: encouragement & little remarks -->
-  <div id="shout" class="hit hidden">
-    <div class="shout-head">✦ WORDS OF GREAT ENCOURAGEMENT ✦</div>
-    <div class="shout-body"></div>
+  <!-- encouragement transmission -->
+  <div id="shout" class="hit hidden panel">
+    <i class="ridge top"></i><i class="ridge bottom"></i><i class="prism p1"></i><i class="prism p2"></i><i class="prism p3"></i><i class="grain"></i>
+    <div class="flare"></div>
+    <div class="shout-head">◆ WORDS OF GREAT ENCOURAGEMENT ◆</div>
+    <div class="screen"><div class="shout-body"></div></div>
   </div>
 
   <div id="amaze" class="hidden"><span>AMAZE</span><span>AMAZE</span><span>AMAZE!</span></div>

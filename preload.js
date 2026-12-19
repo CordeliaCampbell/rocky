@@ -1,7 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('gravel', {
-  ask: (prompt) => ipcRenderer.invoke('ask', prompt),
+  ask: (prompt, opts) => ipcRenderer.invoke('ask', prompt, opts),
   reset: () => ipcRenderer.invoke('reset'),
   cancel: () => ipcRenderer.invoke('cancel'),
   setClickable: (on) => ipcRenderer.send('set-clickable', on),

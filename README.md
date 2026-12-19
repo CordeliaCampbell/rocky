@@ -6,6 +6,7 @@ Gravel wanders along the bottom of your screen, idles and hums, and talks in com
 - **Click Gravel** to open a chat bubble. Your message goes to Claude, and the answer comes back in
   Gravel's voice ("Is good, question?") with music-note "translation".
 - **Drag Gravel** anywhere. Let go and Gravel falls back down to the bottom of the screen.
+- **⚙ in the chat console** (or the `AUTO · AUTO` tag) picks the **agent** (Claude model: fable, opus, sonnet, haiku) and **level** (effort: low → max). `auto` uses your Claude Code default. Your choice is remembered.
 - **Right-click Gravel** (or click 🪨 in the menu bar) for: talk, encouragement, new conversation, sit still, hide, quit.
 - Clicks pass through everything around Gravel, so it never blocks your work.
 
