@@ -260,7 +260,7 @@ function celebrate() {
     const c = document.createElement('span');
     c.className = 'confetti';
     c.textContent = bits[i % bits.length];
-    c.style.left = 130 + Math.random() * 30 + 'px';
+    c.style.left = 200 + Math.random() * 30 + 'px';
     c.style.color = ['#ff9e3d', '#5fd3c4', '#ff6f5c', '#ffd27a'][i % 4];
     const ang = Math.random() * Math.PI; // spray upward
     const dist = 90 + Math.random() * 130;

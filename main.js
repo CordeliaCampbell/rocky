@@ -31,6 +31,7 @@ Rules that matter more than the voice:
 
 const WIN_W = 290, WIN_H = 360;
 const WALK_SPEED = 1.4;      // pixels per tick
+const HOME_ROAM = 180;       // how far (px) Gravel wanders left of his home corner
 const TICK_MS = 33;
 
 let win, tray;
@@ -70,16 +71,36 @@ function setMode(m) {
   send('pet-state', { mode, dir });
 }
 
+// Gravel's home is the bottom-right corner of whichever screen he is on.
+// He wanders within HOME_ROAM px of it and walks back if dropped somewhere else.
+let returning = false;
+function homeRange() {
+  const a = area();
+  const hi = a.x + a.width - WIN_W;        // right end: window flush with the screen edge, Gravel ~75px from the corner
+  return { lo: hi - HOME_ROAM, hi };
+}
+
 function chooseNext() {
   const now = Date.now();
   if (sitStill || holdReasons.size) { setMode('idle'); modeUntil = now + 1000; return; }
-  if (Math.random() < 0.55) {
-    if (Math.random() < 0.4) dir = -dir;
+  const { lo, hi } = homeRange();
+  if (pos.x < lo || pos.x > hi) {
+    // away from home: head back
+    returning = true;
+    dir = pos.x < lo ? 1 : -1;
     setMode('walk');
-    modeUntil = now + 2500 + Math.random() * 6000;
+    modeUntil = now + 120000;
+  } else if (Math.random() < 0.4) {
+    // short stroll; the further he has drifted from the corner, the more he heads back
+    const away = (hi - pos.x) / (hi - lo);          // 0 at the corner, 1 at the edge of his patch
+    dir = Math.random() < 0.35 + away * 0.6 ? 1 : -1;
+    setMode('walk');
+    modeUntil = now + 1200 + Math.random() * 2800;
   } else {
+    // rest; at home he faces out toward the screen, like he's keeping an eye on you
+    if (pos.x > hi - 60) dir = -1;
     setMode('idle');
-    modeUntil = now + 2500 + Math.random() * 7000;
+    modeUntil = now + 4000 + Math.random() * 9000;
   }
   send('pet-state', { mode, dir });
 }
@@ -104,11 +125,14 @@ function tick() {
   } else {
     if ((holdReasons.size || sitStill) && mode === 'walk') setMode('idle');
     if (mode === 'walk') {
-      pos.x += dir * WALK_SPEED;
-      const minX = a.x - 40, maxX = a.x + a.width - WIN_W + 40; // let pet reach near the edges
-      if (pos.x <= minX || pos.x >= maxX) {
-        pos.x = Math.max(minX, Math.min(maxX, pos.x));
-        dir = -dir;
+      pos.x += dir * WALK_SPEED * (returning ? 1.5 : 1);
+      const { lo, hi } = homeRange();
+      if (returning) {
+        // back inside the home patch: stop and settle in
+        if (pos.x >= lo + 40 && pos.x <= hi) { returning = false; dir = -1; setMode('idle'); send('pet-state', { mode, dir }); modeUntil = now + 2500; }
+      } else if ((pos.x <= lo && dir < 0) || (pos.x >= hi && dir > 0)) {
+        pos.x = Math.max(lo, Math.min(hi, pos.x));
+        dir = -dir; // edge of his patch: turn around
         send('pet-state', { mode, dir });
       }
     }
@@ -121,7 +145,7 @@ function tick() {
 
 function createWindow() {
   const { workArea } = screen.getPrimaryDisplay();
-  pos = { x: workArea.x + workArea.width - WIN_W - 80, y: workArea.y + workArea.height - WIN_H };
+  pos = { x: workArea.x + workArea.width - WIN_W, y: workArea.y + workArea.height - WIN_H };
   win = new BrowserWindow({
     width: WIN_W,
     height: WIN_H,
@@ -231,6 +255,7 @@ ipcMain.on('hold', (_e, reason, on) => { if (on) holdReasons.add(reason); else h
 ipcMain.on('drag-start', () => {
   const c = screen.getCursorScreenPoint();
   drag = { mouseX: c.x, mouseY: c.y, winX: pos.x, winY: pos.y, moved: false };
+  returning = false;
   setMode('grab'); // held still; becomes 'drag' once the mouse actually moves
 });
 ipcMain.handle('drag-end', () => {

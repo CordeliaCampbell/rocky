@@ -13,7 +13,10 @@ html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
 #stage { position: absolute; inset: 0; }
 
 /* ---------- pet ---------- */
-#pet { position: absolute; bottom: 4px; left: 50%; width: 120px; height: 104px; margin-left: -60px; cursor: grab; }
+/* Gravel stands on the right side of his window so he can sit close to the screen corner
+   while his chat bubble stays fully on screen. --pet-x is his center, in window pixels. */
+:root { --pet-x: 214px; }
+#pet { position: absolute; bottom: 4px; left: calc(var(--pet-x) - 60px); width: 120px; height: 104px; cursor: grab; }
 #pet:active { cursor: grabbing; }
 #flip { width: 120px; height: 100px; transition: transform .15s; }
 #flip.left { transform: scaleX(-1); }
@@ -88,12 +91,12 @@ html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
 }
 /* thin beam of light down to Gravel, ending in a bright point light */
 #bubble::after, #shout::after {
-  content: ""; position: absolute; bottom: -18px; left: 50%; margin-left: -1px; width: 2px; height: 18px;
+  content: ""; position: absolute; bottom: -18px; left: calc(var(--pet-x) - 6px); margin-left: -1px; width: 2px; height: 18px;
   background: linear-gradient(180deg, rgba(255,214,150,.9), rgba(255,214,150,.15));
   box-shadow: 0 0 6px rgba(255,190,110,.8);
 }
 #bubble::before, #shout::before {
-  content: ""; position: absolute; bottom: -23px; left: 50%; margin-left: -4px; width: 8px; height: 8px; border-radius: 50%;
+  content: ""; position: absolute; bottom: -23px; left: calc(var(--pet-x) - 6px); margin-left: -4px; width: 8px; height: 8px; border-radius: 50%;
   background: radial-gradient(circle, #fff 0 30%, #ffd79a 55%, rgba(255,170,80,0) 72%);
   box-shadow: 0 0 10px 4px rgba(255,200,130,.55), 0 0 26px 8px rgba(255,150,60,.25);
   animation: lamp 2.4s ease-in-out infinite;
@@ -234,6 +237,7 @@ body[data-mood="thinking"] .wave i { animation: eq 1.2s ease-in-out infinite alt
 
 /* encouragement transmission */
 #shout { padding: 10px 10px 10px; cursor: pointer; left: 12px; right: 12px; }
+#shout::after, #shout::before { left: calc(var(--pet-x) - 12px); }
 #shout .flare { position: relative; z-index: 4; height: 2px; margin: 0 4px 7px; border-radius: 2px;
   background: linear-gradient(90deg, transparent, rgba(255,214,150,.5) 25%, #fff6e0 50%, rgba(255,214,150,.5) 75%, transparent);
   box-shadow: 0 0 8px rgba(255,200,130,.9); animation: sweep 3s ease-in-out infinite; }
