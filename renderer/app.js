@@ -115,7 +115,7 @@ function mood(m, text) {
   pet.classList.remove('talking', 'thinking', 'excited');
   if (m) pet.classList.add(m);
   document.body.dataset.mood = m || '';
-  status.textContent = text || 'listening, friend';
+  status.textContent = text || 'listening';
 }
 function floatNotes(n = 3) {
   const glyphs = ['♪', '♫', '♬', '♩'];
@@ -137,16 +137,33 @@ function chordLine() {
 }
 
 // ---------- chat bubble ----------
+let autoCloseTimer;
+function armAutoClose(ms) {
+  clearTimeout(autoCloseTimer);
+  if (bubble.classList.contains('hidden')) return;
+  autoCloseTimer = setTimeout(() => {
+    if (busy) return armAutoClose(60 * 1000); // never close while a reply is on its way
+    closeChat();
+  }, ms);
+}
+window.addEventListener('blur', () => armAutoClose(60 * 1000));        // clicked away from Gravel
+window.addEventListener('focus', () => armAutoClose(3 * 60 * 1000));
+bubble.addEventListener('pointerdown', () => armAutoClose(3 * 60 * 1000));
+bubble.addEventListener('keydown', () => armAutoClose(3 * 60 * 1000));
+
 function openChat() {
   hideShout();
   bubble.classList.remove('hidden');
   api.hold('chat', true);
   setTimeout(() => input.focus(), 50);
   scrollDown();
+  armAutoClose(3 * 60 * 1000);
+  if (!loginOk) checkLogin(); // maybe they signed in since
 }
 function closeChat() {
   bubble.classList.add('hidden');
   api.hold('chat', false);
+  clearTimeout(autoCloseTimer);
   input.blur();
 }
 function toggleChat() { bubble.classList.contains('hidden') ? openChat() : closeChat(); }
@@ -186,31 +203,47 @@ async function speak(el, text, isError = false) {
   body.innerHTML = renderMarkdown(text);
   clearInterval(noteTimer);
   scrollDown();
-  if (!pet.classList.contains('excited')) mood(null);
+  if (!pet.classList.contains('excited')) mood(busy ? 'thinking' : null, busy ? 'thinking…' : undefined);
 }
 
 let busy = false;
+const SEND_ICON = sendBtn.innerHTML;
+const STOP_ICON = '<svg viewBox="0 0 16 16"><rect x="4.5" y="4.5" width="7" height="7" rx="1.5" fill="currentColor"/></svg>';
+function setBusy(on) {
+  busy = on;
+  api.hold('busy', on);
+  sendBtn.classList.toggle('stop', on);
+  sendBtn.innerHTML = on ? STOP_ICON : SEND_ICON;
+  sendBtn.title = on ? 'Stop waiting' : 'Send';
+}
 async function submit() {
+  if (busy) { api.cancel(); return; } // the send button is a stop button while Gravel waits
   const text = input.value.trim();
-  if (!text || busy) return;
+  if (!text) return;
   input.value = '';
   addMine(text);
-  if (AMAZE_RE.test(text)) celebrate();
+  const wantsAmaze = AMAZE_RE.test(text);
+  if (wantsAmaze) floatNotes(3); // little hum now; the big AMAZE waits until the reply works
 
-  busy = true; sendBtn.disabled = true; api.hold('busy', true);
-  if (!pet.classList.contains('excited')) mood('thinking', 'thinking hard…');
+  setBusy(true);
+  if (!pet.classList.contains('excited')) mood('thinking', 'thinking…');
   const el = addThinking();
   const res = await api.ask(text, tuning);
-  busy = false; sendBtn.disabled = false; api.hold('busy', false);
+  setBusy(false);
   if (bubble.classList.contains('hidden')) openChat(); // reply arrived while bubble was closed
-  if (res.ok) await speak(el, res.text || '…');
+  if (res.ok) { if (wantsAmaze) celebrate(); await speak(el, res.text || '…'); }
+  else if (res.cancelled) await speak(el, 'Okay. Gravel stop. Ask again when ready, friend.');
   else await speak(el, 'Bad bad bad. Translator problem, friend:\n\n' + res.error, true);
   input.focus();
 }
 form.addEventListener('submit', (e) => { e.preventDefault(); submit(); });
 input.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); }
-  if (e.key === 'Escape') closeChat();
+});
+// 6. Esc closes the chat (or a shout) whatever has focus inside Gravel
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (!bubble.classList.contains('hidden')) closeChat(); else hideShout();
 });
 $('#btn-close').onclick = closeChat;
 $('#btn-reset').onclick = async () => { await api.reset(); resetChat(); };
@@ -252,7 +285,7 @@ renderTuning();
 function celebrate() {
   hideShout();
   amaze.classList.remove('hidden', 'show'); void amaze.offsetWidth; amaze.classList.add('show');
-  mood('excited', 'AMAZE AMAZE AMAZE!');
+  mood('excited', 'AMAZE!');
   api.hold('amaze', true);
   floatNotes(8);
   const bits = ['♪', '♫', '♬', '✦', '★', '♩'];
@@ -274,7 +307,7 @@ function celebrate() {
   setTimeout(() => {
     amaze.classList.add('hidden');
     api.hold('amaze', false);
-    if (pet.classList.contains('excited')) mood(busy ? 'thinking' : null, busy ? 'thinking hard…' : undefined);
+    if (pet.classList.contains('excited')) mood(busy ? 'thinking' : null, busy ? 'thinking…' : undefined);
   }, 2800);
 }
 
@@ -286,12 +319,16 @@ function encourage() {
     speak(addThinking(), '✦ Words of great encouragement: ' + pick(ENCOURAGEMENTS));
     return;
   }
-  shout.querySelector('.shout-body').textContent = pick(ENCOURAGEMENTS);
-  shout.classList.remove('hidden');
+  showShout('◆ WORDS OF GREAT ENCOURAGEMENT ◆', pick(ENCOURAGEMENTS), 9000);
   api.hop();
   floatNotes(4);
+}
+function showShout(head, body, ms) {
+  shout.querySelector('.shout-head').textContent = head;
+  shout.querySelector('.shout-body').textContent = body;
+  shout.classList.remove('hidden');
   clearTimeout(shoutTimer);
-  shoutTimer = setTimeout(hideShout, 9000);
+  shoutTimer = setTimeout(hideShout, ms);
 }
 function hideShout() { shout.classList.add('hidden'); clearTimeout(shoutTimer); }
 shout.addEventListener('click', hideShout);
@@ -304,7 +341,27 @@ function scheduleEncouragement() {
 // little idle hums now and then
 setInterval(() => { if (moveMode === 'idle' && !busy && Math.random() < 0.3) floatNotes(2); }, 6000);
 
+// ---------- is Claude reachable? ----------
+let loginOk = true;
+async function checkLogin() {
+  if (!api.checkLogin) return true;
+  const { installed, loggedIn } = await api.checkLogin();
+  const was = loginOk;
+  loginOk = installed && loggedIn;
+  if (!loginOk && was) {
+    const how = installed
+      ? 'Open Terminal, run `claude`, type `/login` and sign in with your Claude account.'
+      : 'Install Claude Code first, then run `claude` and type `/login`.';
+    speak(addThinking(), 'Translator not connected, friend. Gravel cannot reach Claude yet.\n\n' + how);
+    showShout('◆ TRANSLATOR OFFLINE ◆', 'Gravel cannot reach Claude. Click Gravel for how to fix.', 20000);
+  } else if (loginOk && !was) {
+    speak(addThinking(), 'Translator connected! Gravel hear you now. Amaze amaze amaze!');
+  }
+  return loginOk;
+}
+
 // ---------- start ----------
 speak(addThinking(), 'Hello, friend! Gravel is here. Click Gravel to talk. Drag Gravel anywhere. Is good, question?');
+setTimeout(checkLogin, 1500);
 setTimeout(encourage, 45 * 1000); // first encouragement after 45 seconds
 scheduleEncouragement();

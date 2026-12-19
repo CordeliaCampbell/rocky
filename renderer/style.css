@@ -234,6 +234,8 @@ body[data-mood="thinking"] .wave i { animation: eq 1.2s ease-in-out infinite alt
   box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 0 16px rgba(255,190,110,.5), 0 4px 14px rgba(0,0,0,.4); }
 #send:active { transform: scale(.9); }
 #send:disabled { opacity: .4; cursor: default; }
+#send.stop { color: #ffd0c4; }
+#send.stop:hover { background: linear-gradient(180deg, rgba(255,150,120,.4), rgba(220,90,60,.25)); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 0 14px rgba(255,120,90,.5), 0 4px 14px rgba(0,0,0,.4); }
 
 /* encouragement transmission */
 #shout { padding: 10px 10px 10px; cursor: pointer; left: 12px; right: 12px; }

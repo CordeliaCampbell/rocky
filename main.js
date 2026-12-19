@@ -40,7 +40,7 @@ let busy = null;
 
 // pet movement state
 let dir = 1;                 // 1 = right, -1 = left
-let mode = 'idle';           // 'walk' | 'idle' | 'grab' | 'drag' | 'fall'
+let mode = 'idle';           // 'walk' | 'idle' | 'grab' | 'drag' | 'fall' | 'hop'
 let holdReasons = new Set(); // renderer asks pet to stay still (chat open, thinking, hover…)
 let sitStill = false;        // user turned walking off
 let modeUntil = 0;
@@ -118,7 +118,7 @@ function tick() {
       pos.x = drag.winX + (c.x - drag.mouseX);
       pos.y = drag.winY + (c.y - drag.mouseY);
     }
-  } else if (mode === 'fall') {
+  } else if (mode === 'fall' || mode === 'hop') { // 'hop' = little encouragement jump (no travel ball)
     vy = Math.min(vy + 1.2, 28);
     pos.y += vy;
     if (pos.y >= groundY()) { pos.y = groundY(); vy = 0; send('pet-landed'); setMode('idle'); modeUntil = now + 1500; }
@@ -179,13 +179,16 @@ function showMenu() {
     { label: 'New conversation', click: () => { sessionId = null; send('reset'); } },
     { type: 'separator' },
     { label: 'Sit still', type: 'checkbox', checked: sitStill, click: (i) => { sitStill = i.checked; } },
-    { label: 'Hide (Cmd+Shift+G to bring back)', click: () => win.hide() },
+    { label: `Hide (${SHORTCUT_LABEL} to bring back)`, click: () => win.hide() },
     { type: 'separator' },
     { label: 'Quit Gravel', click: () => app.quit() },
   ]);
   menu.popup({ window: win });
   return menu;
 }
+
+const SHORTCUT = 'Control+Alt+G';
+const SHORTCUT_LABEL = process.platform === 'darwin' ? 'Ctrl+Option+G' : 'Ctrl+Alt+G';
 
 const MODELS = ['fable', 'opus', 'sonnet', 'haiku'];
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
@@ -208,11 +211,12 @@ function askClaude(prompt, opts = {}) {
 
     const child = spawn(findClaude(), args, { cwd: workDir, env, stdio: ['ignore', 'pipe', 'pipe'] }); // no stdin, so the CLI doesn't wait 3s for it
     busy = child;
-    let out = '', err = '';
+    let out = '', err = '', stopReason = null;
+    child.stopWith = (why) => { stopReason = why; child.kill('SIGTERM'); };
     child.stdout.on('data', (d) => (out += d));
     child.stderr.on('data', (d) => (err += d));
 
-    const timer = setTimeout(() => child.kill('SIGTERM'), 5 * 60 * 1000);
+    const timer = setTimeout(() => child.stopWith('timeout'), 5 * 60 * 1000);
 
     child.on('error', (e) => {
       clearTimeout(timer);
@@ -225,6 +229,8 @@ function askClaude(prompt, opts = {}) {
     child.on('close', () => {
       clearTimeout(timer);
       busy = null;
+      if (stopReason === 'cancel') return resolve({ ok: false, cancelled: true });
+      if (stopReason === 'timeout') return resolve({ ok: false, error: 'No answer after 5 minutes, so Gravel stopped waiting. Try again, maybe with a lower level.' });
       try {
         const data = JSON.parse(out);
         if (data.session_id && !data.is_error) sessionId = data.session_id;
@@ -245,7 +251,21 @@ function askClaude(prompt, opts = {}) {
 
 ipcMain.handle('ask', (_e, prompt, opts) => askClaude(prompt, opts));
 ipcMain.handle('reset', () => { sessionId = null; return true; });
-ipcMain.handle('cancel', () => { if (busy) busy.kill('SIGTERM'); return true; });
+ipcMain.handle('cancel', () => { if (busy) busy.stopWith('cancel'); return true; });
+
+// Is the Claude CLI signed in? `claude auth status` answers without using any of the plan.
+ipcMain.handle('check-login', () => new Promise((resolve) => {
+  const env = { ...process.env };
+  env.PATH = [env.PATH, '/opt/homebrew/bin', '/usr/local/bin', path.join(os.homedir(), '.local/bin')].join(':');
+  const child = spawn(findClaude(), ['auth', 'status'], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+  let out = '';
+  child.stdout.on('data', (d) => (out += d));
+  child.on('error', (e) => resolve({ installed: e.code !== 'ENOENT', loggedIn: false }));
+  child.on('close', () => {
+    try { resolve({ installed: true, loggedIn: !!JSON.parse(out).loggedIn }); }
+    catch { resolve({ installed: true, loggedIn: true }); } // unknown format: don't nag
+  });
+}));
 ipcMain.on('set-clickable', (_e, on) => {
   if (!win) return;
   if (on) win.setIgnoreMouseEvents(false);
@@ -266,7 +286,7 @@ ipcMain.handle('drag-end', () => {
   modeUntil = Date.now() + 1500;
   return moved; // false means it was a click
 });
-ipcMain.on('hop', () => { if (mode !== 'drag' && mode !== 'grab') { pos.y -= 1; vy = -12; setMode('fall'); } });
+ipcMain.on('hop', () => { if (mode === 'idle' || mode === 'walk') { pos.y -= 1; vy = -12; setMode('hop'); } });
 ipcMain.on('menu', () => showMenu());
 ipcMain.on('quit', () => app.quit());
 
@@ -280,8 +300,9 @@ app.whenReady().then(() => {
   tray.setToolTip('Gravel');
   tray.on('click', () => { win.show(); showMenu(); });
 
-  // Cmd/Ctrl+Shift+G: show Gravel and open the chat bubble (or hide it).
-  globalShortcut.register('CommandOrControl+Shift+G', () => {
+  // Ctrl+Option+G: show Gravel and open the chat bubble (or hide it).
+  // (Not Cmd+Shift+G: Finder and many apps already use that.)
+  globalShortcut.register(SHORTCUT, () => {
     if (!win) return;
     if (win.isVisible() && win.isFocused()) { send('close-chat'); win.hide(); }
     else { win.show(); win.focus(); send('open-chat'); }

@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('gravel', {
   ask: (prompt, opts) => ipcRenderer.invoke('ask', prompt, opts),
   reset: () => ipcRenderer.invoke('reset'),
   cancel: () => ipcRenderer.invoke('cancel'),
+  checkLogin: () => ipcRenderer.invoke('check-login'),
   setClickable: (on) => ipcRenderer.send('set-clickable', on),
   hold: (reason, on) => ipcRenderer.send('hold', reason, on),
   dragStart: () => ipcRenderer.send('drag-start'),

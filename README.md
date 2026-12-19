@@ -30,7 +30,7 @@ Gravel wanders along the bottom of your screen, idles and hums, and talks in com
    npm start
    ```
 
-`Cmd+Shift+G` opens the chat from anywhere (press again to hide Gravel). Gravel has no Dock icon; quit from the right-click menu or the 🪨 menu-bar icon.
+`Ctrl+Option+G` opens the chat from anywhere (press again to hide Gravel). Gravel has no Dock icon; quit from the right-click menu or the 🪨 menu-bar icon.
 
 ## Tweaking
 
