@@ -35,7 +35,7 @@ const SIZES = { small: 0.7, normal: 1, big: 1.4, huge: 1.8 };
 let sizeName = 'normal';
 const heightFor = (scale) => Math.round(256 + 104 * scale);
 const WALK_SPEED = 1.4;      // pixels per tick
-const HOME_ROAM = 180;       // how far (px) Gravel wanders left of his home corner
+const HOME_ROAM = 80;        // how far (px) Gravel wanders left of his home corner
 const TICK_MS = 33;
 
 let win, tray;
@@ -81,7 +81,7 @@ function setMode(m) {
 let returning = false;
 function homeRange() {
   const a = area();
-  const hi = a.x + a.width - WIN_W;        // right end: window flush with the screen edge, Gravel ~75px from the corner
+  const hi = a.x + a.width - WIN_W;        // right end: window flush with the screen edge, Gravel tucked into the corner
   return { lo: hi - HOME_ROAM, hi };
 }
 
@@ -103,7 +103,7 @@ function chooseNext() {
     modeUntil = now + 1200 + Math.random() * 2800;
   } else {
     // rest; at home he faces out toward the screen, like he's keeping an eye on you
-    if (pos.x > hi - 60) dir = -1;
+    if (pos.x > hi - 30) dir = -1;
     setMode('idle');
     modeUntil = now + 4000 + Math.random() * 9000;
   }
@@ -134,7 +134,7 @@ function tick() {
       const { lo, hi } = homeRange();
       if (returning) {
         // back inside the home patch: stop and settle in
-        if (pos.x >= lo + 40 && pos.x <= hi) { returning = false; dir = -1; setMode('idle'); send('pet-state', { mode, dir }); modeUntil = now + 2500; }
+        if (pos.x >= lo + 20 && pos.x <= hi) { returning = false; dir = -1; setMode('idle'); send('pet-state', { mode, dir }); modeUntil = now + 2500; }
       } else if ((pos.x <= lo && dir < 0) || (pos.x >= hi && dir > 0)) {
         pos.x = Math.max(lo, Math.min(hi, pos.x));
         dir = -dir; // edge of his patch: turn around
