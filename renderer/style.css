@@ -257,3 +257,74 @@ body[data-mood="thinking"] .wave i { animation: eq 1.2s ease-in-out infinite alt
 @keyframes pop { to { opacity: 1; transform: scale(1) rotate(0); } }
 .confetti { position: absolute; bottom: calc(60px * var(--s)); font-size: 20px; pointer-events: none; animation: burst ease-out forwards; z-index: 9; text-shadow: 1px 1px 0 var(--ink); }
 @keyframes burst { 0% { transform: translate(0,0) rotate(0); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; } }
+
+/* ================= sleep ================= */
+/* sleepy: droopy, slow breathing, dim crystals (while asking to sleep) */
+#pet.sleepy #buddy .body { animation-duration: 5.5s; }
+#pet.sleepy #buddy { filter: brightness(.92); }
+#pet.sleepy .crystals { opacity: .6; }
+
+/* asleep: turns to stone. Legs fold in one at a time, body sinks to the ground, vent closes. */
+#pet.asleep #buddy .body, #pet.asleep .leg, #pet.waking #buddy .body, #pet.waking .leg { animation: none; }
+#pet.asleep #buddy .body { transform: translateY(27px); transition: transform 1.2s cubic-bezier(.5,0,.6,1) .5s; }
+#pet.asleep .leg { transform: translateY(24px) scaleY(.32); transition: transform .5s ease-in; }
+#pet.asleep .l2 { transition-delay: .12s; } #pet.asleep .l3 { transition-delay: .24s; }
+#pet.asleep .l4 { transition-delay: .36s; } #pet.asleep .l5 { transition-delay: .48s; }
+#pet.asleep .l1 { transform: translate(9px, 26px) scaleY(.3); } #pet.asleep .l5 { transform: translate(-9px, 26px) scaleY(.3); }
+#pet.asleep #buddy { filter: saturate(.75) brightness(.9); transition: filter 1.5s; }
+#buddy .vent { transform-box: fill-box; transform-origin: center; transition: transform .6s; }
+#pet.asleep .vent { transform: scaleY(.15); }
+#pet.asleep .crystals { animation: slowglow 4s ease-in-out infinite; }
+@keyframes slowglow { 0%,100% { opacity: .3; } 50% { opacity: .85; filter: drop-shadow(0 0 2px #7dffb0); } }
+#pet.asleep #shadow { transform: scaleX(1.12); opacity: .8; }
+#pet.asleep { cursor: pointer; }
+
+/* dreaming: one crystal flickers like a thought */
+#pet.dreaming .body .crystals { animation: flicker .5s steps(2) 4; }
+@keyframes flicker { 50% { opacity: 1; filter: drop-shadow(0 0 4px #9dffc8); } }
+
+/* friend left: half-wakes, lifts one leg to look around, settles back */
+#pet.asleep.peek #buddy .body { transform: translateY(17px) rotate(-3deg); transition: transform .5s ease-out; }
+#pet.asleep.peek .l5 { transform: translateY(6px) rotate(-38deg) scaleY(.8); transition: transform .45s ease-out .15s; }
+/* friend came back: glad glow */
+#pet.asleep.glad .crystals { animation: none; opacity: 1; filter: drop-shadow(0 0 3px #7dffb0); }
+
+/* waking: legs unfold one by one, body rises, then a dust-shaking wiggle */
+#pet.waking #buddy .body { transition: transform .6s cubic-bezier(.3,1.4,.5,1) .55s; }
+#pet.waking .leg { transition: transform .35s cubic-bezier(.3,1.5,.5,1); }
+#pet.waking .l1 { transition-delay: 0s; } #pet.waking .l2 { transition-delay: .1s; } #pet.waking .l3 { transition-delay: .2s; }
+#pet.waking .l4 { transition-delay: .3s; } #pet.waking .l5 { transition-delay: .4s; }
+#pet.waking #flip { animation: shake .45s ease-in-out 1.15s; }
+@keyframes shake { 0%,100% { transform: rotate(0); } 20% { transform: rotate(-5deg); } 40% { transform: rotate(5deg); } 60% { transform: rotate(-4deg); } 80% { transform: rotate(3deg); } }
+.dust { position: absolute; top: 70px; width: 3px; height: 3px; border-radius: 50%; background: #b9a68f; pointer-events: none; animation: dust .9s ease-out forwards; }
+@keyframes dust { from { transform: translate(0,0); opacity: .9; } to { transform: translate(var(--dx), 22px); opacity: 0; } }
+
+/* sleep notes: low, slow, faint (instead of Zzz) */
+.note.zz { font-size: 13px; color: #b9c9e8; text-shadow: 0 0 6px rgba(150,180,255,.5); top: 34px; animation: floatslow 3.3s ease-out forwards; }
+@keyframes floatslow { 0% { transform: translate(0,0); opacity: 0; } 20% { opacity: .85; } 100% { transform: translate(var(--dx), -38px); opacity: 0; } }
+
+/* dream bubble: a little blueprint */
+#dream { position: absolute; left: 22px; top: -50px; width: 62px; height: 52px; pointer-events: none; opacity: 0; z-index: 2; }
+#dream.show { animation: dreamin 5.5s ease-in-out forwards; }
+@keyframes dreamin { 0% { opacity: 0; transform: translateY(6px) scale(.7); } 12%, 85% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-6px) scale(1.04); } }
+#dream .cloud { position: absolute; left: 0; top: 0; width: 50px; height: 38px; border-radius: 16px 18px 15px 17px;
+  border: 1.5px solid rgba(190,220,255,.55); box-shadow: 0 0 10px rgba(120,170,255,.35);
+  background-color: #1f4675; /* blueprint paper */
+  background-image: linear-gradient(rgba(190,220,255,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(190,220,255,.12) 1px, transparent 1px);
+  background-size: 6px 6px; }
+#dream svg { position: absolute; inset: 4px 5px; width: calc(100% - 10px); height: calc(100% - 8px); fill: none; stroke: #e2f0ff; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px rgba(180,215,255,.7)); }
+#dream .puff { position: absolute; border-radius: 50%; background: #1f4675; border: 1.2px solid rgba(190,220,255,.55); }
+#dream .p1 { left: 36px; bottom: -6px; width: 6px; height: 6px; }
+#dream .p2 { left: 28px; bottom: 2px; width: 9px; height: 9px; }
+
+/* bedtime question buttons (liquid glass) */
+.shout-actions { display: none; position: relative; z-index: 4; gap: 7px; margin-top: 8px; justify-content: center; }
+#shout.asking .shout-actions { display: flex; }
+#shout.asking { cursor: default; }
+.shout-actions button { flex: 1; max-width: 120px; padding: 6px 10px; border-radius: 13px; cursor: pointer; font: 600 12px -apple-system, system-ui, sans-serif; color: #fff4e4;
+  border: 1px solid rgba(255,230,190,.35); backdrop-filter: blur(8px) saturate(1.6);
+  background: linear-gradient(180deg, rgba(255,240,220,.22), rgba(255,200,140,.08));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 2px rgba(0,0,0,.25), 0 3px 10px rgba(0,0,0,.35); transition: background .2s, box-shadow .2s, transform .1s; }
+.shout-actions button:hover { background: linear-gradient(180deg, rgba(255,230,190,.38), rgba(255,180,100,.18)); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 0 12px rgba(255,190,110,.45), 0 3px 10px rgba(0,0,0,.35); }
+.shout-actions button:active { transform: scale(.96); }
+#watch-yes { border-color: rgba(160,255,200,.45); }

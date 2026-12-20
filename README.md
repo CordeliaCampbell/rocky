@@ -30,6 +30,8 @@ Gravel wanders along the bottom of your screen, idles and hums, and talks in com
    npm start
    ```
 
+**Sleep.** After 30 minutes without chatting (10 late at night), or when you pick right-click → Sleep, Gravel gets tired and asks you to keep watch. While he sleeps he turns to stone: legs tucked, crystals glowing slowly, low notes drifting up, sometimes a blueprint dream. If you keep watch, 🪨👁 shows in the menu bar; if your Mac goes idle he half-wakes to look for you. Click him (or press Ctrl+Option+G) to wake him. He wakes up happy, even if you stepped away. He only grumbles if you told him "Not now".
+
 Change Gravel's size (small, normal, big, huge) from the ⚙ panel's SIZE row or right-click → Size. Your choice is remembered.
 
 `Ctrl+Option+G` opens the chat from anywhere (press again to hide Gravel). Gravel has no Dock icon; quit from the right-click menu or the 🪨 menu-bar icon.

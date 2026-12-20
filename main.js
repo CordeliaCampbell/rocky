@@ -3,7 +3,7 @@
 // Messages go to Claude through the Claude Code CLI (`claude -p`), which runs on your
 // Claude Pro/Max subscription login instead of paid API keys.
 
-const { app, BrowserWindow, ipcMain, screen, globalShortcut, Menu, Tray, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, globalShortcut, Menu, Tray, nativeImage, powerMonitor } = require('electron');
 const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
@@ -51,6 +51,7 @@ let modeUntil = 0;
 let pos = { x: 0, y: 0 };
 let vy = 0;
 let drag = null;
+let asleep = false;         // set by the renderer, which runs the whole sleep routine
 
 function findClaude() {
   const home = os.homedir();
@@ -181,6 +182,9 @@ function showMenu() {
     { label: 'Talk to Gravel', click: () => send('open-chat') },
     { label: 'Words of great encouragement', click: () => send('encourage') },
     { label: 'New conversation', click: () => { sessionId = null; send('reset'); } },
+    asleep
+      ? { label: 'Wake Gravel', click: () => send('wake') }
+      : { label: 'Sleep', click: () => send('sleep') },
     { label: 'Size', submenu: Object.keys(SIZES).map((n) => ({
         label: n[0].toUpperCase() + n.slice(1), type: 'radio', checked: n === sizeName,
         click: () => send('set-size', n) })) },
@@ -295,6 +299,14 @@ ipcMain.handle('drag-end', () => {
 });
 ipcMain.on('hop', () => { if (mode === 'idle' || mode === 'walk') { pos.y -= 1; vy = -12; setMode('hop'); } });
 ipcMain.on('menu', () => showMenu());
+// Sleep: the renderer tells us when Gravel sleeps and whether friend is keeping watch (eye in the menu bar).
+ipcMain.on('sleep-state', (_e, state) => {
+  asleep = state.asleep;
+  if (tray) tray.setTitle(state.asleep && state.watched ? '🪨👁' : state.asleep ? '🪨💤' : '🪨');
+  if (tray) tray.setToolTip(state.asleep ? (state.watched ? 'Gravel is asleep. You are keeping watch.' : 'Gravel is asleep.') : 'Gravel');
+});
+// Seconds since the last keyboard/mouse input anywhere on the Mac: is friend still here to watch?
+ipcMain.handle('idle-seconds', () => powerMonitor.getSystemIdleTime());
 // Renderer reports Gravel's size (from the toggle or saved setting): resize the window, keep his feet on the ground.
 ipcMain.on('size-changed', (_e, name) => {
   if (!SIZES[name] || !win) return;

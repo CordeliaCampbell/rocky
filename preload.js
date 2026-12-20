@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('gravel', {
   hop: () => ipcRenderer.send('hop'),
   menu: () => ipcRenderer.send('menu'),
   sizeChanged: (name) => ipcRenderer.send('size-changed', name),
+  sleepState: (state) => ipcRenderer.send('sleep-state', state),
+  idleSeconds: () => ipcRenderer.invoke('idle-seconds'),
   quit: () => ipcRenderer.send('quit'),
   on: (channel, fn) => ipcRenderer.on(channel, (_e, ...args) => fn(...args)),
 });

@@ -2,6 +2,9 @@
 const ENCOURAGE_MIN_MINUTES = 4;   // shortest wait between encouragement shouts
 const ENCOURAGE_MAX_MINUTES = 9;   // longest wait
 const TYPE_SPEED_MS = 12;          // typewriter speed per character
+const SLEEP_AFTER_MINUTES = 30;    // Gravel gets tired after this long without chatting…
+const SLEEP_AFTER_MINUTES_LATE = 10; // …or this long late at night (11pm–6am)
+const AWAY_SECONDS = 300;          // no mouse/keyboard for this long = friend stopped keeping watch
 
 const ENCOURAGEMENTS = [
   'You are smart human. Problem is not smarter than you.',
@@ -54,7 +57,7 @@ document.addEventListener('mouseleave', () => {
 // ---------- pet state from main process (walk / idle / drag / fall) ----------
 let moveMode = 'idle';
 api.on('pet-state', ({ mode, dir }) => {
-  pet.classList.remove('walk', 'idle', 'grab', 'drag', 'fall');
+  pet.classList.remove('walk', 'idle', 'grab', 'drag', 'fall', 'hop');
   pet.classList.add(mode);
   moveMode = mode;
   flip.classList.toggle('left', dir < 0);
@@ -67,11 +70,15 @@ api.on('open-chat', () => openChat());
 api.on('close-chat', () => closeChat());
 api.on('encourage', () => encourage());
 api.on('reset', () => resetChat());
+api.on('sleep', () => askToSleep('menu'));
+api.on('wake', () => wakeUp('menu'));
 
 // ---------- drag, click, right-click ----------
 pet.addEventListener('mousedown', (e) => {
   if (e.button !== 0) return;
   e.preventDefault();
+  lastChat = Date.now();
+  if (asleep) { wakeUp('click'); return; } // a click wakes him (and opens the chat)
   api.dragStart();
   const up = async () => {
     window.removeEventListener('mouseup', up);
@@ -146,12 +153,17 @@ function armAutoClose(ms) {
     closeChat();
   }, ms);
 }
-window.addEventListener('blur', () => armAutoClose(60 * 1000));        // clicked away from Gravel
+// Clicked away from Gravel (another app, the desktop…): the chat tucks away right away.
+// A reply still on its way reopens it when it arrives.
+window.addEventListener('blur', () => setTimeout(() => { if (!document.hasFocus()) closeChat(); }, 120));
 window.addEventListener('focus', () => armAutoClose(3 * 60 * 1000));
 bubble.addEventListener('pointerdown', () => armAutoClose(3 * 60 * 1000));
 bubble.addEventListener('keydown', () => armAutoClose(3 * 60 * 1000));
 
 function openChat() {
+  if (asleep) { wakeUp('chat'); return; }
+  lastChat = Date.now();
+  if (asking) { asking = null; pet.classList.remove('sleepy'); sleepyUntil = Date.now() + 20 * 60 * 1000; } // talking instead of sleeping
   hideShout();
   bubble.classList.remove('hidden');
   api.hold('chat', true);
@@ -230,6 +242,8 @@ async function submit() {
   const el = addThinking();
   const res = await api.ask(text, tuning);
   setBusy(false);
+  lastChat = Date.now();
+  if (asleep) await wakeUp('reply'); // answer arrived while he napped
   if (bubble.classList.contains('hidden')) openChat(); // reply arrived while bubble was closed
   if (res.ok) { if (wantsAmaze) celebrate(); await speak(el, res.text || '…'); }
   else if (res.cancelled) await speak(el, 'Okay. Gravel stop. Ask again when ready, friend.');
@@ -243,6 +257,7 @@ input.addEventListener('keydown', (e) => {
 // 6. Esc closes the chat (or a shout) whatever has focus inside Gravel
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
+  if (asking) return answerWatch(false);
   if (!bubble.classList.contains('hidden')) closeChat(); else hideShout();
 });
 $('#btn-close').onclick = closeChat;
@@ -329,6 +344,7 @@ function celebrate() {
 // ---------- words of great encouragement ----------
 let shoutTimer;
 function encourage() {
+  if (asleep || asking) return; // no shouting while he sleeps
   if (!bubble.classList.contains('hidden')) {
     // chat is open: say it inside the chat instead
     speak(addThinking(), '✦ Words of great encouragement: ' + pick(ENCOURAGEMENTS));
@@ -345,8 +361,8 @@ function showShout(head, body, ms) {
   clearTimeout(shoutTimer);
   shoutTimer = setTimeout(hideShout, ms);
 }
-function hideShout() { shout.classList.add('hidden'); clearTimeout(shoutTimer); }
-shout.addEventListener('click', hideShout);
+function hideShout() { shout.classList.add('hidden'); shout.classList.remove('asking'); clearTimeout(shoutTimer); }
+shout.addEventListener('click', () => { if (!asking) hideShout(); });
 function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 function scheduleEncouragement() {
   const mins = ENCOURAGE_MIN_MINUTES + Math.random() * (ENCOURAGE_MAX_MINUTES - ENCOURAGE_MIN_MINUTES);
@@ -354,7 +370,149 @@ function scheduleEncouragement() {
 }
 
 // little idle hums now and then
-setInterval(() => { if (moveMode === 'idle' && !busy && Math.random() < 0.3) floatNotes(2); }, 6000);
+setInterval(() => { if (moveMode === 'idle' && !busy && !asleep && Math.random() < 0.3) floatNotes(2); }, 6000);
+
+// ---------- sleep ----------
+// Gravel sleeps like stone: legs fold in, body sinks, vent closes, crystals glow slowly.
+// He asks his friend to keep watch first; a watched Gravel sleeps well, an unwatched one grumbles.
+let lastChat = Date.now();
+let asleep = false, asking = null, watched = false, refused = false, away = false, sleepyUntil = 0;
+let sleepTimers = [];
+const watchYes = $('#watch-yes'), watchNo = $('#watch-no'), dream = $('#dream');
+const later = (fn, ms) => { const t = setTimeout(fn, ms); sleepTimers.push(t); return t; };
+const every = (fn, ms) => { const t = setInterval(fn, ms); sleepTimers.push(t); return t; };
+const stopSleepTimers = () => { sleepTimers.forEach((t) => { clearTimeout(t); clearInterval(t); }); sleepTimers = []; };
+
+function askToSleep(source) {
+  if (asleep || asking) return;
+  closeChat();
+  asking = source;
+  pet.classList.add('sleepy');
+  showShout('◆ GRAVEL TIRED ◆', 'Gravel tired. Friend watch Gravel sleep, question?', 60000);
+  shout.classList.add('asking');
+  clearTimeout(shoutTimer);
+  shoutTimer = setTimeout(() => answerWatch(null), 60000); // no answer: too tired, sleeps anyway
+}
+function answerWatch(yes) {
+  const source = asking;
+  if (!source) return;
+  asking = null;
+  hideShout();
+  if (yes) return fallAsleep(true);
+  if (yes === false && source === 'auto') {
+    // stays up a bit longer, a little droopy
+    sleepyUntil = Date.now() + 20 * 60 * 1000;
+    showShout('◆ GRAVEL TIRED ◆', 'Okay. Gravel stay awake little longer. Yawn is human word, question? Gravel do one.', 5000);
+    setTimeout(() => pet.classList.remove('sleepy'), 5000);
+    return;
+  }
+  fallAsleep(false, yes === false); // only a real "Not now" makes him grumpy; no answer is fine
+}
+watchYes.addEventListener('click', (e) => { e.stopPropagation(); answerWatch(true); });
+watchNo.addEventListener('click', (e) => { e.stopPropagation(); answerWatch(false); });
+
+function fallAsleep(isWatched, saidNo = false) {
+  closeChat();
+  asleep = true; watched = isWatched; refused = saidNo; away = false;
+  pet.classList.remove('sleepy', 'waking');
+  pet.classList.add('asleep');
+  api.hold('sleep', true);
+  api.sleepState({ asleep: true, watched });
+  floatSleepNote();
+  every(floatSleepNote, 3200);
+  later(function dreamLoop() { showDream(); later(dreamLoop, 45000 + Math.random() * 60000); }, 20000 + Math.random() * 25000);
+  if (watched) every(checkWatch, 15000);
+}
+
+// Friend keeping watch? If the Mac goes idle, Gravel half-wakes to look; when friend returns, he is glad.
+async function checkWatch() {
+  if (!asleep || !watched || !api.idleSeconds) return;
+  const idle = await api.idleSeconds();
+  if (!away && idle >= AWAY_SECONDS) {
+    away = true;
+    api.sleepState({ asleep: true, watched: false });
+    peek();
+  } else if (away && idle < 10) {
+    away = false;
+    api.sleepState({ asleep: true, watched: true });
+    pet.classList.add('glad');
+    floatNotes(3);
+    setTimeout(() => pet.classList.remove('glad'), 2500);
+  }
+}
+function peek() { // lifts one leg, looks around, settles back
+  pet.classList.add('peek');
+  setTimeout(() => pet.classList.remove('peek'), 2600);
+}
+
+function floatSleepNote() {
+  const el = document.createElement('span');
+  el.className = 'note zz';
+  el.textContent = pick(['♭', '♩', '♭', '♪']);
+  el.style.left = 52 + Math.random() * 16 + 'px';
+  el.style.setProperty('--dx', (8 + Math.random() * 14) + 'px');
+  notes.appendChild(el);
+  setTimeout(() => el.remove(), 3400);
+}
+
+// Dreams are little blueprints of things he likes to build.
+const DREAMS = {
+  gear: '<circle cx="20" cy="15" r="6.5"/><circle cx="20" cy="15" r="2.2"/><path d="M20 5v3M20 22v3M10 15h3M27 15h3M13 8l2 2M25 20l2 2M27 8l-2 2M15 20l-2 2"/>',
+  bridge: '<path d="M3 21 Q20 3 37 21"/><path d="M2 21h36M10 21v-7M16 21v-11M20 21v-12M24 21v-11M30 21v-7"/>',
+  rocket: '<path d="M20 3 C26 9 26 18 24 23 H16 C14 18 14 9 20 3Z"/><circle cx="20" cy="12" r="2.6"/><path d="M16 18 L11 24 L16 23M24 18 L29 24 L24 23M18 25 l2 3 l2 -3"/>',
+  star: '<path d="M20 3 L23.5 11 L32 12 L25.5 17.5 L27.5 26 L20 21.5 L12.5 26 L14.5 17.5 L8 12 L16.5 11 Z"/><path d="M20 9v8M16 14h8"/>',
+};
+function showDream() {
+  if (!asleep) return;
+  dream.querySelector('svg').innerHTML = DREAMS[pick(Object.keys(DREAMS))];
+  dream.classList.remove('show'); void dream.offsetWidth; dream.classList.add('show');
+  pet.classList.add('dreaming'); // one crystal flickers, like a thought
+  setTimeout(() => { dream.classList.remove('show'); pet.classList.remove('dreaming'); }, 5500);
+}
+
+function wakeUp(how) {
+  if (!asleep) return Promise.resolve();
+  stopSleepTimers();
+  asleep = false;
+  dream.classList.remove('show');
+  pet.classList.remove('asleep', 'peek', 'dreaming', 'glad');
+  pet.classList.add('waking');            // legs unfold one by one, then he shakes off the dust
+  api.sleepState({ asleep: false });
+  setTimeout(shakeDust, 1100);
+  // Friend stepping away is fine; only saying "Not now" earns a grumble.
+  const line = refused ? 'Hmm. Nobody watch. Gravel sleep bad bad bad. …But Gravel is up now. What we build, question?'
+    : watched ? 'Good sleep! Gravel watched by friend. Ready to work work work.'
+    : 'Good nap! Gravel rest while friend busy. Ready to work work work.';
+  return new Promise((resolve) => setTimeout(async () => {
+    pet.classList.remove('waking');
+    api.hold('sleep', false);
+    lastChat = Date.now();
+    if (how === 'menu') { showShout('◆ GRAVEL AWAKE ◆', line, 7000); resolve(); return; }
+    if (bubble.classList.contains('hidden')) openChat();
+    await speak(addThinking(), line);
+    resolve();
+  }, 1700));
+}
+function shakeDust() {
+  for (let i = 0; i < 7; i++) {
+    const d = document.createElement('span');
+    d.className = 'dust';
+    d.style.left = 30 + Math.random() * 60 + 'px';
+    d.style.setProperty('--dx', (Math.random() * 30 - 15) + 'px');
+    d.style.animationDelay = Math.random() * 0.2 + 's';
+    notes.appendChild(d);
+    setTimeout(() => d.remove(), 1200);
+  }
+}
+
+// Gets tired after a long time without chatting (sooner late at night).
+setInterval(() => {
+  if (asleep || asking || busy || Date.now() < sleepyUntil) return;
+  if (!bubble.classList.contains('hidden') || !['idle', 'walk'].includes(moveMode)) return;
+  const h = new Date().getHours();
+  const mins = (h >= 23 || h < 6) ? SLEEP_AFTER_MINUTES_LATE : SLEEP_AFTER_MINUTES;
+  if (Date.now() - lastChat > mins * 60 * 1000) askToSleep('auto');
+}, 30 * 1000);
 
 // ---------- is Claude reachable? ----------
 let loginOk = true;
